@@ -953,6 +953,7 @@ def main():
         possible_selectors = [
             'type:button("Renew free plan")',
             'button:contains("Renew free plan")',
+        'button:contains("续期免费套餐")',
             '[class*="btn btn-primary btn-sm"]',
         ]
 
@@ -961,12 +962,12 @@ def main():
                 if sb.is_element_visible(selector):
                     button_text = sb.get_text(selector)
                     # "Renew in HH:MM:SS" / "Renewal cooldown HH:MM:SS" 都表示冷却中, 时间为距可续期的剩余时长
-                    match = re.search(r"(?:Renew in|Renewal cooldown)\s+(\d{1,2}:\d{2}:\d{2})", button_text, re.I)
+                    match = re.search(r"(?:Renew in|Renewal cooldown|后可续期|续期冷却|冷却中)\s*[:：]?\s*(\d{1,2}:\d{2}:\d{2})|(\d{1,2}:\d{2}:\d{2})\s*(?:后可续期|后可续)", button_text, re.I)
                     if match:
-                        countdown_text = match.group(1)
+                        countdown_text = match.group(1) or match.group(2)
                         print(f"⏳ 续期冷却中, 未到续期时间: '{button_text}'")
                         break
-                    elif "Renew" in button_text:
+                    elif "Renew" in button_text or "续期" in button_text:
                         outer_renew_selector = selector
                         print(f"✅ 续期按钮可用: '{button_text}'")
                         break
@@ -1063,9 +1064,9 @@ def main():
             except Exception:
                 new_page_text = sb.get_page_source()
             new_expiry = get_expiry_from_dom(sb) or extract_expiry_date(new_page_text)
-            new_match = re.search(r"(?:Renewal cooldown|Renew in)\s+(\d{1,2}:\d{2}:\d{2})", new_page_text)
+            new_match = re.search(r"(?:Renewal cooldown|Renew in|后可续期|续期冷却|冷却中)\s*[:：]?\s*(\d{1,2}:\d{2}:\d{2})|(\d{1,2}:\d{2}:\d{2})\s*(?:后可续期|后可续)", new_page_text)
             if new_match:
-                new_countdown = new_match.group(1)
+                new_countdown = new_match.group(1) or new_match.group(2)
                 print(f"✅ 续期成功！新的倒计时: {new_countdown}")
                 if new_expiry:
                     print(f"📅 新的到期日期: {new_expiry}")
